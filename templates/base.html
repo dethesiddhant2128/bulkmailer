@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bulk Mailer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #f0f2ff;
+            --surface: #ffffff;
+            --surface2: #f7f8ff;
+            --border: rgba(99,102,241,0.1);
+            --border-hover: rgba(99,102,241,0.25);
+            --p1: #6366f1;
+            --p2: #8b5cf6;
+            --grad: linear-gradient(135deg, #6366f1 0%, #8b5cf6 50%, #ec4899 100%);
+            --grad-green: linear-gradient(135deg, #10b981 0%, #059669 100%);
+            --grad-orange: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%);
+            --text: #1e1b4b;
+            --text2: #4b5563;
+            --muted: #9ca3af;
+            --fd: 'Plus Jakarta Sans', sans-serif;
+            --fb: 'Outfit', sans-serif;
+            --r: 20px;
+            --rs: 12px;
+            --shadow: 0 4px 24px rgba(99,102,241,0.08);
+            --shadow-lg: 0 12px 48px rgba(99,102,241,0.18);
+        }
+
+        body {
+            font-family: var(--fb);
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            font-size: 15px;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        /* ── ANIMATED BACKGROUND ── */
+        .bg-canvas {
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+
+        .bg-mesh {
+            position: absolute;
+            inset: 0;
+            background:
+                radial-gradient(ellipse 80% 60% at 15% -10%, rgba(99,102,241,0.14) 0%, transparent 55%),
+                radial-gradient(ellipse 60% 50% at 88% 5%,  rgba(139,92,246,0.10) 0%, transparent 52%),
+                radial-gradient(ellipse 55% 65% at 92% 92%, rgba(236,72,153,0.08) 0%, transparent 52%),
+                radial-gradient(ellipse 45% 45% at 3%  85%,  rgba(59,130,246,0.07) 0%, transparent 50%);
+        }
+
+        /* Floating orbs */
+        .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(60px);
+            animation: orbFloat linear infinite;
+            opacity: 0.35;
+        }
+        .orb1 { width:320px; height:320px; background:#6366f1; top:-80px; left:-80px; animation-duration:18s; animation-delay:-4s; }
+        .orb2 { width:260px; height:260px; background:#8b5cf6; top:40%; right:-60px; animation-duration:22s; animation-delay:-9s; }
+        .orb3 { width:200px; height:200px; background:#ec4899; bottom:-60px; left:30%; animation-duration:16s; animation-delay:-2s; }
+        .orb4 { width:180px; height:180px; background:#3b82f6; top:55%; left:10%;  animation-duration:25s; animation-delay:-13s; }
+
+        @keyframes orbFloat {
+            0%,100% { transform: translateY(0px) translateX(0px) scale(1); }
+            25%      { transform: translateY(-30px) translateX(15px) scale(1.05); }
+            50%      { transform: translateY(-10px) translateX(-20px) scale(0.97); }
+            75%      { transform: translateY(20px) translateX(10px) scale(1.03); }
+        }
+
+        /* Floating particles */
+        .particle {
+            position: absolute;
+            border-radius: 50%;
+            animation: particleDrift linear infinite;
+        }
+        @keyframes particleDrift {
+            0%   { transform: translateY(100vh) rotate(0deg); opacity: 0; }
+            10%  { opacity: 1; }
+            90%  { opacity: 1; }
+            100% { transform: translateY(-10vh) rotate(720deg); opacity: 0; }
+        }
+
+        /* Grid lines overlay */
+        .grid-lines {
+            position: absolute;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(99,102,241,0.04) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(99,102,241,0.04) 1px, transparent 1px);
+            background-size: 60px 60px;
+        }
+
+        /* ── NAVBAR ── */
+        .navbar {
+            position: sticky; top: 0; z-index: 200;
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 0 2.5rem; height: 68px;
+            background: rgba(255,255,255,0.72);
+            backdrop-filter: blur(24px) saturate(200%);
+            -webkit-backdrop-filter: blur(24px) saturate(200%);
+            border-bottom: 1px solid rgba(99,102,241,0.1);
+            box-shadow: 0 2px 20px rgba(99,102,241,0.07);
+            animation: slideDown 0.6s cubic-bezier(0.16,1,0.3,1) both;
+        }
+
+        @keyframes slideDown {
+            from { transform: translateY(-100%); opacity: 0; }
+            to   { transform: translateY(0);     opacity: 1; }
+        }
+
+        .navbar-brand {
+            display: flex; align-items: center; gap: 12px;
+            font-family: var(--fd);
+            font-weight: 800; font-size: 1.2rem;
+            letter-spacing: -0.03em; color: var(--text);
+            text-decoration: none;
+        }
+
+        .brand-icon {
+            width: 40px; height: 40px; border-radius: 13px;
+            background: var(--grad);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 19px;
+            box-shadow: 0 4px 16px rgba(99,102,241,0.42);
+            transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+            animation: iconPop 0.8s cubic-bezier(0.34,1.56,0.64,1) 0.3s both;
+        }
+
+        @keyframes iconPop {
+            from { transform: scale(0) rotate(-20deg); }
+            to   { transform: scale(1) rotate(0deg); }
+        }
+
+        .navbar-brand:hover .brand-icon { transform: rotate(-8deg) scale(1.1); }
+
+        .brand-text { display: flex; align-items: center; gap: 0; }
+        .brand-text .grad-text {
+            background: var(--grad);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .navbar-links { display: flex; align-items: center; gap: 4px; }
+
+        .navbar-links a {
+            font-size: 14px; font-weight: 600;
+            color: var(--text2); text-decoration: none;
+            padding: 8px 16px; border-radius: 10px;
+            transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
+            border: 1.5px solid transparent;
+            position: relative; overflow: hidden;
+        }
+
+        /* Shimmer sweep on hover */
+        .navbar-links a::before {
+            content: '';
+            position: absolute; top: 0; left: -100%; width: 60%; height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.18), transparent);
+            transition: left 0.4s ease;
+            pointer-events: none;
+        }
+        .navbar-links a:hover::before { left: 160%; }
+
+        /* Bottom slide indicator */
+        .navbar-links a::after {
+            content: '';
+            position: absolute; bottom: 0; left: 50%; right: 50%;
+            height: 2px; background: var(--grad);
+            transition: left 0.25s cubic-bezier(0.4,0,0.2,1), right 0.25s cubic-bezier(0.4,0,0.2,1);
+            border-radius: 2px;
+        }
+        .navbar-links a:hover::after { left: 10%; right: 10%; }
+
+        .navbar-links a:hover {
+            color: var(--p1);
+            background: rgba(99,102,241,0.06);
+            transform: translateY(-2px);
+        }
+
+        /* ── ACTIVE STATE ── */
+        .navbar-links a.nav-active {
+            color: var(--p1);
+            background: rgba(99,102,241,0.1);
+            border-color: rgba(99,102,241,0.22);
+            animation: navActivePop 0.35s cubic-bezier(0.34,1.56,0.64,1) both;
+        }
+        .navbar-links a.nav-active::after {
+            left: 10%; right: 10%;
+            background: var(--grad);
+            height: 2.5px;
+        }
+
+        @keyframes navActivePop {
+            0%   { transform: scale(0.92) translateY(0); }
+            60%  { transform: scale(1.06) translateY(-3px); }
+            100% { transform: scale(1)    translateY(0); }
+        }
+
+        /* Active send button */
+        .navbar-links a.nav-send {
+            background: var(--grad); color: #fff;
+            border-color: transparent;
+            box-shadow: 0 4px 16px rgba(99,102,241,0.38);
+            animation: navPulse 3s ease-in-out infinite;
+        }
+        .navbar-links a.nav-send::after { display: none; }
+        .navbar-links a.nav-send::before { display: none; }
+        .navbar-links a.nav-send:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(99,102,241,0.52);
+        }
+        .navbar-links a.nav-send.nav-active {
+            animation: navPulse 3s ease-in-out infinite, navActivePop 0.35s cubic-bezier(0.34,1.56,0.64,1) both;
+            box-shadow: 0 6px 24px rgba(99,102,241,0.6);
+            border: 2px solid rgba(255,255,255,0.35);
+        }
+
+        @keyframes navPulse {
+            0%,100% { box-shadow: 0 4px 16px rgba(99,102,241,0.38); }
+            50%      { box-shadow: 0 4px 26px rgba(99,102,241,0.60); }
+        }
+
+        .navbar-links a.nav-logout {
+            color: #ef4444;
+        }
+        .navbar-links a.nav-logout:hover {
+            background: rgba(239,68,68,0.07);
+            color: #dc2626;
+            transform: translateY(-2px);
+        }
+
+        /* Notification dot */
+        .nav-badge {
+            display: inline-block;
+            width: 7px; height: 7px; border-radius: 50%;
+            background: #10b981;
+            margin-left: 4px;
+            animation: badgePulse 2s ease-in-out infinite;
+            vertical-align: middle;
+        }
+        @keyframes badgePulse {
+            0%,100% { transform: scale(1); opacity: 1; }
+            50%      { transform: scale(1.4); opacity: 0.7; }
+        }
+
+        /* ── CONTAINER ── */
+        .container {
+            position: relative; z-index: 1;
+            max-width: 1020px; margin: 0 auto;
+            padding: 3.5rem 2rem 7rem;
+            animation: fadeUp 0.7s cubic-bezier(0.16,1,0.3,1) 0.2s both;
+        }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(24px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ── FLASH ── */
+        .flash {
+            display: flex; align-items: center; gap: 12px;
+            padding: 14px 20px; border-radius: var(--rs);
+            margin-bottom: 1.5rem; font-size: 14px; font-weight: 600;
+            background: linear-gradient(135deg, rgba(16,185,129,0.1), rgba(5,150,105,0.06));
+            border: 1.5px solid rgba(16,185,129,0.3);
+            color: #059669;
+            box-shadow: 0 4px 20px rgba(16,185,129,0.1);
+            animation: flashIn 0.5s cubic-bezier(0.34,1.56,0.64,1);
+        }
+
+        @keyframes flashIn {
+            from { transform: scale(0.9) translateY(-10px); opacity: 0; }
+            to   { transform: scale(1) translateY(0); opacity: 1; }
+        }
+
+        .flash-icon {
+            width: 26px; height: 26px; border-radius: 50%;
+            background: linear-gradient(135deg, #10b981, #059669);
+            display: flex; align-items: center; justify-content: center;
+            color: #fff; font-size: 13px; flex-shrink: 0;
+        }
+
+        /* ── CARDS ── */
+        .card {
+            background: var(--surface);
+            border: 1.5px solid var(--border);
+            border-radius: var(--r);
+            padding: 2.5rem;
+            box-shadow: var(--shadow);
+            transition: box-shadow 0.3s, transform 0.3s;
+        }
+        .card:hover { box-shadow: var(--shadow-lg); transform: translateY(-2px); }
+
+        /* ── PAGE HEADER ── */
+        .page-header {
+            display: flex; align-items: center; gap: 16px;
+            margin-bottom: 2.5rem;
+        }
+        .page-header-icon {
+            width: 52px; height: 52px; border-radius: 16px;
+            background: var(--grad);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 24px;
+            box-shadow: 0 8px 24px rgba(99,102,241,0.38);
+            animation: iconPop 0.6s cubic-bezier(0.34,1.56,0.64,1) 0.4s both;
+        }
+        .page-header h2 {
+            font-family: var(--fd);
+            font-size: 1.85rem; font-weight: 800;
+            letter-spacing: -0.03em; color: var(--text); margin-bottom: 3px;
+        }
+        .page-header p { font-size: 14px; color: var(--muted); }
+
+        /* ── FORM ── */
+        label {
+            display: block; font-size: 12.5px; font-weight: 700;
+            color: var(--text2); margin-bottom: 7px;
+            letter-spacing: 0.04em; text-transform: uppercase;
+        }
+
+        input[type="text"], input[type="password"], input[type="email"], textarea, select {
+            width: 100%; padding: 12px 16px;
+            background: var(--surface2);
+            border: 1.5px solid var(--border);
+            border-radius: var(--rs);
+            color: var(--text);
+            font-family: var(--fb); font-size: 15px;
+            outline: none;
+            transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
+            margin-bottom: 1.25rem;
+        }
+        input:focus, textarea:focus {
+            border-color: var(--p1);
+            background: #fff;
+            box-shadow: 0 0 0 4px rgba(99,102,241,0.1);
+            transform: translateY(-1px);
+        }
+        input::placeholder, textarea::placeholder { color: var(--muted); }
+        textarea { resize: vertical; min-height: 130px; }
+
+        input[type="file"] {
+            width: 100%; padding: 16px;
+            background: linear-gradient(135deg, rgba(99,102,241,0.04), rgba(139,92,246,0.04));
+            border: 2px dashed rgba(99,102,241,0.25);
+            border-radius: var(--rs);
+            color: var(--text2);
+            font-family: var(--fb); font-size: 14px;
+            cursor: pointer; margin-bottom: 1.25rem;
+            transition: all 0.25s;
+            text-align: center;
+        }
+        input[type="file"]:hover {
+            border-color: var(--p1);
+            background: rgba(99,102,241,0.06);
+            color: var(--p1);
+            transform: scale(1.01);
+        }
+
+        button[type="submit"] {
+            display: inline-flex; align-items: center;
+            justify-content: center; gap: 10px;
+            padding: 13px 34px;
+            background: var(--grad); color: #fff;
+            border: none; border-radius: var(--rs);
+            font-family: var(--fd); font-size: 15px;
+            font-weight: 700; cursor: pointer;
+            transition: all 0.25s cubic-bezier(0.4,0,0.2,1);
+            box-shadow: 0 6px 24px rgba(99,102,241,0.38);
+            letter-spacing: -0.01em;
+            position: relative; overflow: hidden;
+        }
+        button[type="submit"]::before {
+            content: '';
+            position: absolute; inset: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.15), transparent);
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        button[type="submit"]:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 0 12px 36px rgba(99,102,241,0.52);
+        }
+        button[type="submit"]:hover::before { opacity: 1; }
+        button[type="submit"]:active { transform: scale(0.97); }
+
+        /* ── STATS ── */
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1.25rem;
+        }
+        .stat-box {
+            background: var(--surface);
+            border: 1.5px solid var(--border);
+            border-radius: var(--r);
+            padding: 1.75rem;
+            position: relative; overflow: hidden;
+            box-shadow: var(--shadow);
+            transition: all 0.3s cubic-bezier(0.4,0,0.2,1);
+            animation: cardIn 0.6s cubic-bezier(0.16,1,0.3,1) both;
+        }
+        .stat-box:nth-child(1) { animation-delay: 0.1s; }
+        .stat-box:nth-child(2) { animation-delay: 0.2s; }
+        .stat-box:nth-child(3) { animation-delay: 0.3s; }
+
+        @keyframes cardIn {
+            from { opacity: 0; transform: translateY(20px) scale(0.96); }
+            to   { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        .stat-box:hover { transform: translateY(-6px); box-shadow: var(--shadow-lg); border-color: var(--border-hover); }
+
+        .stat-bg-blob {
+            position: absolute; top: -30px; right: -30px;
+            width: 120px; height: 120px; border-radius: 50%;
+            opacity: 0.07;
+            animation: blobPulse 4s ease-in-out infinite;
+        }
+        @keyframes blobPulse {
+            0%,100% { transform: scale(1); }
+            50%      { transform: scale(1.2); }
+        }
+        .stat-box:nth-child(1) .stat-bg-blob { background: var(--grad); }
+        .stat-box:nth-child(2) .stat-bg-blob { background: var(--grad-green); }
+        .stat-box:nth-child(3) .stat-bg-blob { background: var(--grad-orange); }
+
+        .stat-icon-wrap {
+            width: 48px; height: 48px; border-radius: 14px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 22px; margin-bottom: 1rem;
+            transition: transform 0.3s cubic-bezier(0.34,1.56,0.64,1);
+        }
+        .stat-box:hover .stat-icon-wrap { transform: scale(1.15) rotate(-5deg); }
+        .stat-box:nth-child(1) .stat-icon-wrap { background: linear-gradient(135deg, rgba(99,102,241,0.15), rgba(139,92,246,0.1)); }
+        .stat-box:nth-child(2) .stat-icon-wrap { background: linear-gradient(135deg, rgba(16,185,129,0.15), rgba(5,150,105,0.1)); }
+        .stat-box:nth-child(3) .stat-icon-wrap { background: linear-gradient(135deg, rgba(245,158,11,0.15), rgba(239,68,68,0.1)); }
+
+        .stat-num {
+            font-family: var(--fd);
+            font-size: 2.6rem; font-weight: 800;
+            letter-spacing: -0.04em; line-height: 1; margin-bottom: 6px;
+        }
+        .stat-box:nth-child(1) .stat-num { background: var(--grad); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+        .stat-box:nth-child(2) .stat-num { background: var(--grad-green); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+        .stat-box:nth-child(3) .stat-num { background: var(--grad-orange); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+
+        .stat-label {
+            font-size: 12.5px; font-weight: 700; color: var(--muted);
+            text-transform: uppercase; letter-spacing: 0.07em;
+        }
+
+        .stat-trend {
+            display: inline-flex; align-items: center; gap: 5px;
+            font-size: 12px; font-weight: 600;
+            padding: 4px 10px; border-radius: 20px; margin-top: 12px;
+        }
+
+        /* ── SECTION BOX ── */
+        .sec-box {
+            border-radius: 16px; padding: 1.5rem; margin-bottom: 1.5rem;
+            transition: box-shadow 0.2s;
+        }
+        .sec-head {
+            display: flex; align-items: center; gap: 10px; margin-bottom: 1.25rem;
+        }
+        .sec-icon {
+            width: 32px; height: 32px; border-radius: 9px;
+            display: flex; align-items: center; justify-content: center; font-size: 15px;
+        }
+        .sec-title { font-family: var(--fd); font-weight: 700; font-size: 0.95rem; color: var(--text); }
+
+        hr { border: none; border-top: 1.5px solid var(--border); margin: 2rem 0; }
+
+        @media (max-width: 640px) {
+            .stats { grid-template-columns: 1fr; }
+            .navbar { padding: 0 1.25rem; }
+            .container { padding: 2rem 1rem 4rem; }
+            .card { padding: 1.5rem; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Animated background -->
+<div class="bg-canvas">
+    <div class="bg-mesh"></div>
+    <div class="grid-lines"></div>
+    <div class="orb orb1"></div>
+    <div class="orb orb2"></div>
+    <div class="orb orb3"></div>
+    <div class="orb orb4"></div>
+    <!-- JS particles injected below -->
+</div>
+
+<!-- Navbar -->
+<nav class="navbar">
+    <a href="/dashboard" class="navbar-brand">
+        <div class="brand-icon">✉</div>
+        <div class="brand-text">Bulk<span class="grad-text">Mailer</span></div>
+    </a>
+    {% if session.user %}
+    <div class="navbar-links">
+        <a href="/dashboard" class="{{ 'nav-active' if request.path == '/dashboard' else '' }}">
+            📊 Dashboard <span class="nav-badge"></span>
+        </a>
+        <a href="/send" class="nav-send {{ 'nav-active' if request.path == '/send' else '' }}">
+            🚀 Send Email
+        </a>
+        <a href="/history" class="{{ 'nav-active' if request.path == '/history' else '' }}">
+            📋 History
+        </a>
+        <a href="/templates" class="{{ 'nav-active' if request.path == '/templates' else '' }}">
+            📄 Templates
+        </a>
+        <a href="/settings" class="{{ 'nav-active' if request.path == '/settings' else '' }}">
+            ⚙️ Settings
+        </a>
+        <a href="/logout" class="nav-logout">Logout</a>
+    </div>
+    {% endif %}
+</nav>
+
+<!-- Page content -->
+<div class="container">
+
+    {% for msg in get_flashed_messages() %}
+    {% if '⚠' in msg %}
+    <div class="flash" style="background:rgba(245,158,11,0.08);border-color:rgba(245,158,11,0.25);color:#b45309;">
+        <div class="flash-icon" style="background:linear-gradient(135deg,#f59e0b,#ef4444);box-shadow:0 4px 12px rgba(245,158,11,0.35);">⚠</div>
+        {{ msg }}
+    </div>
+    {% elif '🚫' in msg %}
+    <div class="flash" style="background:rgba(239,68,68,0.08);border-color:rgba(239,68,68,0.25);color:#ef4444;">
+        <div class="flash-icon" style="background:linear-gradient(135deg,#ef4444,#b91c1c);box-shadow:0 4px 12px rgba(239,68,68,0.35);">🚫</div>
+        {{ msg }}
+    </div>
+    {% else %}
+    <div class="flash">
+        <div class="flash-icon">✓</div>
+        {{ msg }}
+    </div>
+    {% endif %}
+    {% endfor %}
+
+    {% block content %}{% endblock %}
+
+</div>
+
+<script>
+/* Floating particles */
+(function() {
+    var canvas = document.querySelector('.bg-canvas');
+    var colors = ['rgba(99,102,241,0.5)','rgba(139,92,246,0.45)','rgba(236,72,153,0.4)','rgba(59,130,246,0.4)','rgba(16,185,129,0.4)'];
+    for (var i = 0; i < 18; i++) {
+        var p = document.createElement('div');
+        p.className = 'particle';
+        var size = Math.random() * 6 + 3;
+        p.style.cssText = [
+            'width:' + size + 'px',
+            'height:' + size + 'px',
+            'left:' + Math.random() * 100 + '%',
+            'bottom:-20px',
+            'background:' + colors[Math.floor(Math.random() * colors.length)],
+            'animation-duration:' + (Math.random() * 14 + 10) + 's',
+            'animation-delay:' + Math.random() * -20 + 's'
+        ].join(';');
+        canvas.appendChild(p);
+    }
+})();
+
+/* Count-up animation for stat numbers */
+function countUp(el, target, duration) {
+    var start = 0, startTime = null;
+    function step(timestamp) {
+        if (!startTime) startTime = timestamp;
+        var progress = Math.min((timestamp - startTime) / duration, 1);
+        var val = Math.floor(progress * target);
+        el.textContent = val.toLocaleString();
+        if (progress < 1) requestAnimationFrame(step);
+        else el.textContent = target.toLocaleString();
+    }
+    requestAnimationFrame(step);
+}
+window.countUp = countUp;
+</script>
+
+</body>
+</html>

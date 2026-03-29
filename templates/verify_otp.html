@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div style="max-width:480px;margin:4rem auto;">
+    <div class="card" style="animation:cardIn 0.6s cubic-bezier(0.16,1,0.3,1) both;padding:2.5rem;">
+
+        <!-- Icon -->
+        <div style="text-align:center;margin-bottom:1.5rem;">
+            <div style="width:72px;height:72px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#8b5cf6);display:flex;align-items:center;justify-content:center;margin:0 auto 1rem;font-size:2rem;box-shadow:0 8px 24px rgba(99,102,241,0.35);animation:checkPop 0.5s cubic-bezier(0.34,1.56,0.64,1) both;">
+                📬
+            </div>
+            <h2 style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.45rem;font-weight:800;letter-spacing:-0.03em;color:#1e1b4b;margin-bottom:6px;">Check your inbox</h2>
+            <p style="font-size:13.5px;color:#9ca3af;line-height:1.6;">
+                We sent a 6-digit code to<br>
+                <strong style="color:#6366f1;">{{ email }}</strong>
+            </p>
+        </div>
+
+        <!-- Flash messages -->
+        {% with messages = get_flashed_messages() %}
+            {% if messages %}
+                {% for msg in messages %}
+                    <div style="background:rgba(239,68,68,0.08);border:1.5px solid rgba(239,68,68,0.2);border-radius:10px;padding:10px 14px;font-size:13.5px;color:#ef4444;margin-bottom:1rem;text-align:center;">
+                        {{ msg }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+        {% endwith %}
+
+        <!-- OTP Form -->
+        <form method="POST" action="/verify-otp">
+            <label style="font-size:13px;font-weight:600;color:#374151;margin-bottom:6px;display:block;">Enter OTP</label>
+
+            <!-- 6 individual digit boxes -->
+            <div style="display:flex;gap:10px;justify-content:center;margin-bottom:1.5rem;" id="otp-boxes">
+                <input type="text" maxlength="1" class="otp-digit" inputmode="numeric" pattern="[0-9]"
+                    style="width:52px;height:60px;text-align:center;font-size:1.6rem;font-weight:700;font-family:'Plus Jakarta Sans',sans-serif;border:2px solid #e5e7eb;border-radius:12px;color:#1e1b4b;outline:none;transition:border-color 0.2s,box-shadow 0.2s;">
+                <input type="text" maxlength="1" class="otp-digit" inputmode="numeric" pattern="[0-9]"
+                    style="width:52px;height:60px;text-align:center;font-size:1.6rem;font-weight:700;font-family:'Plus Jakarta Sans',sans-serif;border:2px solid #e5e7eb;border-radius:12px;color:#1e1b4b;outline:none;transition:border-color 0.2s,box-shadow 0.2s;">
+                <input type="text" maxlength="1" class="otp-digit" inputmode="numeric" pattern="[0-9]"
+                    style="width:52px;height:60px;text-align:center;font-size:1.6rem;font-weight:700;font-family:'Plus Jakarta Sans',sans-serif;border:2px solid #e5e7eb;border-radius:12px;color:#1e1b4b;outline:none;transition:border-color 0.2s,box-shadow 0.2s;">
+                <input type="text" maxlength="1" class="otp-digit" inputmode="numeric" pattern="[0-9]"
+                    style="width:52px;height:60px;text-align:center;font-size:1.6rem;font-weight:700;font-family:'Plus Jakarta Sans',sans-serif;border:2px solid #e5e7eb;border-radius:12px;color:#1e1b4b;outline:none;transition:border-color 0.2s,box-shadow 0.2s;">
+                <input type="text" maxlength="1" class="otp-digit" inputmode="numeric" pattern="[0-9]"
+                    style="width:52px;height:60px;text-align:center;font-size:1.6rem;font-weight:700;font-family:'Plus Jakarta Sans',sans-serif;border:2px solid #e5e7eb;border-radius:12px;color:#1e1b4b;outline:none;transition:border-color 0.2s,box-shadow 0.2s;">
+                <input type="text" maxlength="1" class="otp-digit" inputmode="numeric" pattern="[0-9]"
+                    style="width:52px;height:60px;text-align:center;font-size:1.6rem;font-weight:700;font-family:'Plus Jakarta Sans',sans-serif;border:2px solid #e5e7eb;border-radius:12px;color:#1e1b4b;outline:none;transition:border-color 0.2s,box-shadow 0.2s;">
+            </div>
+
+            <!-- Hidden input that collects the full OTP -->
+            <input type="hidden" name="otp" id="otp-hidden">
+
+            <button type="submit" id="verify-btn" disabled
+                style="width:100%;opacity:0.5;cursor:not-allowed;transition:opacity 0.2s;">
+                Verify & Create Account ✅
+            </button>
+        </form>
+
+        <!-- Resend -->
+        <div style="text-align:center;margin-top:1.25rem;">
+            <p style="font-size:13px;color:#9ca3af;">
+                Didn't receive it?
+            </p>
+            <form method="POST" action="/resend-otp" style="display:inline;">
+                <button type="submit"
+                    style="background:none;border:none;color:#6366f1;font-weight:600;font-size:13.5px;cursor:pointer;padding:0;font-family:inherit;">
+                    Resend OTP
+                </button>
+            </form>
+            &nbsp;·&nbsp;
+            <a href="/" style="color:#9ca3af;font-size:13px;text-decoration:none;">← Back to login</a>
+        </div>
+
+        <!-- Countdown timer -->
+        <p style="text-align:center;margin-top:1rem;font-size:12px;color:#d1d5db;">
+            Code expires in <span id="countdown" style="color:#6366f1;font-weight:600;">10:00</span>
+        </p>
+
+    </div>
+</div>
+
+<style>
+.otp-digit:focus {
+    border-color: #6366f1 !important;
+    box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
+}
+.otp-digit.filled {
+    border-color: #10b981 !important;
+    background: rgba(16,185,129,0.05);
+}
+@keyframes checkPop {
+    from { transform: scale(0); }
+    to   { transform: scale(1); }
+}
+</style>
+
+<script>
+var digits  = document.querySelectorAll('.otp-digit');
+var hidden  = document.getElementById('otp-hidden');
+var btn     = document.getElementById('verify-btn');
+
+digits.forEach(function(input, idx) {
+    input.addEventListener('input', function() {
+        // Only allow digits
+        this.value = this.value.replace(/\D/g, '');
+        if (this.value) {
+            this.classList.add('filled');
+            if (idx < digits.length - 1) digits[idx + 1].focus();
+        } else {
+            this.classList.remove('filled');
+        }
+        updateHidden();
+    });
+
+    input.addEventListener('keydown', function(e) {
+        if (e.key === 'Backspace' && !this.value && idx > 0) {
+            digits[idx - 1].focus();
+            digits[idx - 1].value = '';
+            digits[idx - 1].classList.remove('filled');
+            updateHidden();
+        }
+    });
+
+    // Handle paste
+    input.addEventListener('paste', function(e) {
+        e.preventDefault();
+        var pasted = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '');
+        digits.forEach(function(d, i) {
+            d.value = pasted[i] || '';
+            if (d.value) d.classList.add('filled');
+            else d.classList.remove('filled');
+        });
+        updateHidden();
+        digits[Math.min(pasted.length, digits.length - 1)].focus();
+    });
+});
+
+function updateHidden() {
+    var otp = Array.from(digits).map(function(d) { return d.value; }).join('');
+    hidden.value = otp;
+    var allFilled = otp.length === 6;
+    btn.disabled = !allFilled;
+    btn.style.opacity = allFilled ? '1' : '0.5';
+    btn.style.cursor  = allFilled ? 'pointer' : 'not-allowed';
+}
+
+// Focus first digit on load
+digits[0].focus();
+
+// Countdown timer (10 min)
+var seconds = 600;
+var timer = setInterval(function() {
+    seconds--;
+    var m = Math.floor(seconds / 60);
+    var s = seconds % 60;
+    document.getElementById('countdown').textContent =
+        (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+    if (seconds <= 0) {
+        clearInterval(timer);
+        document.getElementById('countdown').textContent = 'Expired';
+        document.getElementById('countdown').style.color = '#ef4444';
+    }
+}, 1000);
+</script>
+
+{% endblock %}

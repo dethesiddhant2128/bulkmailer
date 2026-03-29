@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div style="max-width:860px;margin:0 auto;">
+
+    <div class="page-header">
+        <div class="page-header-icon">🚫</div>
+        <div>
+            <h2>Bounced Addresses</h2>
+            <p>Emails that failed delivery — automatically blocked from future sends</p>
+        </div>
+        <div style="margin-left:auto;">
+            <a href="/dashboard" style="display:inline-flex;align-items:center;gap:7px;padding:9px 18px;background:#fff;border:1.5px solid rgba(99,102,241,0.15);border-radius:12px;font-size:13.5px;font-weight:600;color:#4b5563;text-decoration:none;transition:all 0.2s;">
+                ← Back to Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Summary badge -->
+    <div style="display:flex;gap:12px;margin-bottom:1.5rem;flex-wrap:wrap;">
+        <div style="display:inline-flex;align-items:center;gap:8px;padding:8px 16px;background:rgba(239,68,68,0.08);border:1.5px solid rgba(239,68,68,0.2);border-radius:20px;font-size:13px;font-weight:600;color:#ef4444;">
+            🚫 {{ emails|length }} bounced address{{ 'es' if emails|length != 1 else '' }}
+        </div>
+        {% if emails %}
+        <div style="display:inline-flex;align-items:center;gap:8px;padding:8px 16px;background:rgba(16,185,129,0.08);border:1.5px solid rgba(16,185,129,0.2);border-radius:20px;font-size:13px;font-weight:600;color:#059669;">
+            ✅ All blocked from future sends
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="card" style="padding:0;overflow:hidden;">
+        {% if emails %}
+        <table style="width:100%;border-collapse:collapse;">
+            <thead>
+                <tr style="background:#f7f8ff;border-bottom:1.5px solid rgba(99,102,241,0.1);">
+                    <th style="padding:14px 20px;text-align:left;font-size:11.5px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:0.07em;">Email Address</th>
+                    <th style="padding:14px 20px;text-align:left;font-size:11.5px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:0.07em;">Reason</th>
+                    <th style="padding:14px 20px;text-align:left;font-size:11.5px;font-weight:700;color:#9ca3af;text-transform:uppercase;letter-spacing:0.07em;">Bounced At</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in emails %}
+                <tr style="border-bottom:1px solid rgba(99,102,241,0.06);transition:background 0.15s;" onmouseover="this.style.background='#f7f8ff'" onmouseout="this.style.background=''">
+                    <td style="padding:14px 20px;">
+                        <div style="display:flex;align-items:center;gap:10px;">
+                            <div style="width:32px;height:32px;border-radius:50%;background:rgba(239,68,68,0.1);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#ef4444;flex-shrink:0;">
+                                {{ row.email[0].upper() }}
+                            </div>
+                            <span style="font-size:13.5px;font-weight:600;color:#1e1b4b;">{{ row.email }}</span>
+                        </div>
+                    </td>
+                    <td style="padding:14px 20px;">
+                        <span style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;background:rgba(239,68,68,0.08);border-radius:20px;font-size:12px;font-weight:600;color:#ef4444;">
+                            🚫 {{ row.reason or 'bounce' }}
+                        </span>
+                    </td>
+                    <td style="padding:14px 20px;font-size:13px;color:#9ca3af;">
+                        {{ row.bounced_at }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <div style="text-align:center;padding:4rem 2rem;color:#9ca3af;">
+            <div style="font-size:3rem;margin-bottom:1rem;">✅</div>
+            <div style="font-size:16px;font-weight:600;color:#4b5563;margin-bottom:6px;">No bounced addresses</div>
+            <div style="font-size:13.5px;">All your emails have been delivered successfully.</div>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div style="max-width:700px;margin:0 auto;">
+
+    <div class="page-header">
+        <div class="page-header-icon">⚙️</div>
+        <div>
+            <h2>Settings</h2>
+            <p>Manage your account preferences</p>
+        </div>
+        <div style="margin-left:auto;">
+            <a href="/dashboard" style="display:inline-flex;align-items:center;gap:7px;padding:8px 18px;background:#f7f8ff;border:1.5px solid rgba(99,102,241,0.15);border-radius:10px;color:#6366f1;font-size:14px;font-weight:600;text-decoration:none;transition:all 0.2s;" onmouseover="this.style.background='#eef0ff'" onmouseout="this.style.background='#f7f8ff'">
+                ← Back to Dashboard
+            </a>
+        </div>
+    </div>
+
+    <!-- Profile Info Card -->
+    <div class="card" style="margin-bottom:1.25rem;animation:cardIn 0.5s cubic-bezier(0.16,1,0.3,1) 0.1s both;">
+        <div class="sec-head">
+            <div class="sec-icon" style="background:linear-gradient(135deg,rgba(99,102,241,0.15),rgba(139,92,246,0.1));">👤</div>
+            <span class="sec-title">Profile Information</span>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:1.25rem;padding:1rem;background:#f7f8ff;border-radius:14px;border:1.5px solid rgba(99,102,241,0.1);">
+            <!-- Avatar -->
+            <div style="width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#8b5cf6,#ec4899);display:flex;align-items:center;justify-content:center;font-size:1.5rem;font-weight:800;color:#fff;flex-shrink:0;box-shadow:0 6px 20px rgba(99,102,241,0.35);">
+                {{ user.username[0].upper() }}
+            </div>
+            <div>
+                <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.1rem;font-weight:800;color:#1e1b4b;">{{ user.username }}</div>
+                <div style="font-size:13.5px;color:#9ca3af;margin-top:2px;">{{ user.email }}</div>
+                <div style="display:inline-flex;align-items:center;gap:5px;margin-top:6px;padding:3px 10px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.25);border-radius:20px;font-size:11.5px;font-weight:700;color:#059669;">
+                    ✅ Verified account
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Change Password Card -->
+    <div class="card" style="margin-bottom:1.25rem;animation:cardIn 0.5s cubic-bezier(0.16,1,0.3,1) 0.15s both;">
+        <div class="sec-head">
+            <div class="sec-icon" style="background:linear-gradient(135deg,rgba(99,102,241,0.15),rgba(139,92,246,0.1));">🔐</div>
+            <span class="sec-title">Change Password</span>
+        </div>
+
+        <form method="POST" action="/change-password">
+            <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Current Password</label>
+            <input type="password" name="current_password" placeholder="Enter current password" required style="margin-bottom:1rem;">
+
+            <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">New Password</label>
+            <input type="password" name="new_password" placeholder="Min. 8 characters" required style="margin-bottom:1rem;">
+
+            <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Confirm New Password</label>
+            <input type="password" name="confirm_password" placeholder="Repeat new password" required style="margin-bottom:1.25rem;">
+
+            <button type="submit"
+                style="display:inline-flex;align-items:center;gap:8px;padding:10px 22px;background:linear-gradient(135deg,#6366f1,#8b5cf6);border:none;border-radius:10px;color:#fff;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(99,102,241,0.35);transition:all 0.2s;"
+                onmouseover="this.style.transform='translateY(-2px)'"
+                onmouseout="this.style.transform=''">
+                🔐 Update Password
+            </button>
+        </form>
+    </div>
+
+    <!-- Danger Zone Card -->
+    <div class="card" style="border:1.5px solid rgba(239,68,68,0.2);animation:cardIn 0.5s cubic-bezier(0.16,1,0.3,1) 0.2s both;">
+        <div class="sec-head">
+            <div class="sec-icon" style="background:linear-gradient(135deg,rgba(239,68,68,0.15),rgba(185,28,28,0.1));">⚠️</div>
+            <span class="sec-title" style="color:#ef4444;">Danger Zone</span>
+        </div>
+
+        <div style="padding:1.25rem;background:rgba(239,68,68,0.04);border:1.5px solid rgba(239,68,68,0.12);border-radius:14px;margin-bottom:1.5rem;">
+            <div style="font-size:14px;font-weight:700;color:#1e1b4b;margin-bottom:6px;">Delete Account</div>
+            <p style="font-size:13.5px;color:#6b7280;line-height:1.6;margin-bottom:0;">
+                Permanently deletes your account, all email send history, and any bounced addresses linked to your account.
+                <strong style="color:#ef4444;">This action cannot be undone.</strong>
+            </p>
+        </div>
+
+        <!-- Confirm button that reveals the password form -->
+        <button onclick="showDeleteForm()" id="show-delete-btn"
+            style="display:inline-flex;align-items:center;gap:8px;padding:10px 20px;background:rgba(239,68,68,0.08);border:1.5px solid rgba(239,68,68,0.25);border-radius:10px;color:#ef4444;font-size:14px;font-weight:700;cursor:pointer;transition:all 0.2s;"
+            onmouseover="this.style.background='rgba(239,68,68,0.15)';this.style.borderColor='rgba(239,68,68,0.4)'"
+            onmouseout="this.style.background='rgba(239,68,68,0.08)';this.style.borderColor='rgba(239,68,68,0.25)'">
+            🗑 Delete My Account
+        </button>
+
+        <!-- Hidden password confirmation form -->
+        <div id="delete-form-wrap" style="display:none;margin-top:1.25rem;padding:1.25rem;background:rgba(239,68,68,0.04);border:1.5px solid rgba(239,68,68,0.2);border-radius:14px;animation:cardIn 0.35s cubic-bezier(0.16,1,0.3,1) both;">
+            <p style="font-size:13.5px;color:#374151;font-weight:600;margin-bottom:0.75rem;">
+                🔐 Enter your password to confirm deletion:
+            </p>
+            <form method="POST" action="/delete-account" onsubmit="return confirmDelete()">
+                <input type="password" name="password" id="confirm-password"
+                    placeholder="Your current password"
+                    required
+                    style="margin-bottom:1rem;border-color:rgba(239,68,68,0.3);">
+
+                <div style="display:flex;gap:10px;flex-wrap:wrap;">
+                    <button type="submit"
+                        style="display:inline-flex;align-items:center;gap:7px;padding:10px 22px;background:linear-gradient(135deg,#ef4444,#b91c1c);border:none;border-radius:10px;color:#fff;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(239,68,68,0.35);transition:all 0.2s;"
+                        onmouseover="this.style.transform='translateY(-2px)';this.style.boxShadow='0 8px 24px rgba(239,68,68,0.5)'"
+                        onmouseout="this.style.transform='';this.style.boxShadow='0 4px 16px rgba(239,68,68,0.35)'">
+                        🗑 Yes, permanently delete my account
+                    </button>
+                    <button type="button" onclick="hideDeleteForm()"
+                        style="padding:10px 20px;background:#f7f8ff;border:1.5px solid rgba(99,102,241,0.15);border-radius:10px;color:#6b7280;font-size:14px;font-weight:600;cursor:pointer;transition:all 0.2s;"
+                        onmouseover="this.style.background='#eef0ff'"
+                        onmouseout="this.style.background='#f7f8ff'">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+function showDeleteForm() {
+    document.getElementById('show-delete-btn').style.display = 'none';
+    var wrap = document.getElementById('delete-form-wrap');
+    wrap.style.display = 'block';
+    document.getElementById('confirm-password').focus();
+}
+
+function hideDeleteForm() {
+    document.getElementById('delete-form-wrap').style.display = 'none';
+    document.getElementById('show-delete-btn').style.display = 'inline-flex';
+    document.getElementById('confirm-password').value = '';
+}
+
+function confirmDelete() {
+    return confirm(
+        '⚠️ This will permanently delete your account and ALL associated data.\n\nAre you absolutely sure?'
+    );
+}
+</script>
+
+{% endblock %}

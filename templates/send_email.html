@@ -1,0 +1,269 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<!-- Quill CDN -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.snow.min.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.min.js"></script>
+<style>
+.ql-toolbar { border-radius: 8px 8px 0 0 !important; border-color: #e5e7eb !important; background: #f9fafb; }
+.ql-container { border-radius: 0 0 8px 8px !important; border-color: #e5e7eb !important; font-size: 14px; }
+.ql-editor { min-height: 180px; }
+.ql-toolbar:hover, .ql-container:hover { border-color: #6366f1 !important; }
+</style>
+
+<div class="page-header">
+    <div class="page-header-icon">🚀</div>
+    <div>
+        <h2>Send Bulk Emails</h2>
+        <p>Compose your message and reach your audience instantly</p>
+    </div>
+    <div style="margin-left:auto;">
+        <a href="/templates" style="display:inline-flex;align-items:center;gap:7px;padding:8px 18px;background:#f7f8ff;border:1.5px solid rgba(99,102,241,0.15);border-radius:10px;color:#6366f1;font-size:14px;font-weight:600;text-decoration:none;transition:all 0.2s;" onmouseover="this.style.background='#eef0ff'" onmouseout="this.style.background='#f7f8ff'">
+            📄 My Templates
+        </a>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1.65fr 1fr;gap:1.5rem;align-items:start;">
+
+    <!-- ── MAIN FORM ── -->
+    <div class="card" style="animation:cardIn 0.6s cubic-bezier(0.16,1,0.3,1) 0.1s both;">
+        <form method="POST" enctype="multipart/form-data" id="send-form">
+
+            <!-- Recipients section -->
+            <div class="sec-box" style="background:linear-gradient(135deg,rgba(99,102,241,0.05),rgba(139,92,246,0.03));border:1.5px solid rgba(99,102,241,0.13);">
+                <div class="sec-head">
+                    <div class="sec-icon" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);">👥</div>
+                    <span class="sec-title">Recipients</span>
+                    <span id="email-count" style="margin-left:auto;font-size:12px;font-weight:700;background:rgba(99,102,241,0.1);color:#6366f1;padding:3px 10px;border-radius:20px;display:none;">0 emails</span>
+                </div>
+
+                <!-- Tag input display -->
+                <div id="tag-display" style="display:flex;flex-wrap:wrap;gap:6px;min-height:36px;margin-bottom:10px;display:none;"></div>
+
+                <label>Email addresses <span style="text-transform:none;font-weight:400;font-size:12px;color:#9ca3af;">(comma separated)</span></label>
+                <textarea name="emails" id="email-input" placeholder="alice@example.com, bob@example.com, carol@example.com&#10;&#10;Separate multiple emails with commas..." style="min-height:90px;" oninput="updateEmailCount(this.value)"></textarea>
+
+                <div style="display:flex;align-items:center;gap:12px;margin:-0.5rem 0 1.25rem;">
+                    <div style="flex:1;height:1.5px;background:rgba(99,102,241,0.12);"></div>
+                    <span style="font-size:12px;color:#9ca3af;font-weight:600;background:#fff;padding:3px 12px;border-radius:20px;border:1.5px solid rgba(99,102,241,0.12);">OR</span>
+                    <div style="flex:1;height:1.5px;background:rgba(99,102,241,0.12);"></div>
+                </div>
+
+                <label>Upload CSV file</label>
+                <input type="file" name="file" id="csv-file" accept=".csv" onchange="onFileSelect(this)">
+                <div id="file-status" style="display:none;align-items:center;gap:8px;padding:10px 14px;background:rgba(16,185,129,0.08);border:1.5px solid rgba(16,185,129,0.2);border-radius:10px;margin-top:-1rem;margin-bottom:1rem;font-size:13px;color:#059669;font-weight:600;">
+                    <span style="font-size:16px;">✅</span><span id="file-name">file.csv loaded</span>
+                </div>
+                <p style="font-size:12px;color:#9ca3af;margin-top:-1rem;">CSV must include an <code style="background:rgba(99,102,241,0.08);color:#6366f1;padding:1px 6px;border-radius:5px;font-size:11px;">email</code> column.</p>
+            </div>
+
+            <!-- Message section -->
+            <div class="sec-box" style="background:linear-gradient(135deg,rgba(16,185,129,0.05),rgba(5,150,105,0.03));border:1.5px solid rgba(16,185,129,0.15);">
+                <div class="sec-head">
+                    <div class="sec-icon" style="background:linear-gradient(135deg,#10b981,#059669);">✏️</div>
+                    <span class="sec-title">Message</span>
+                </div>
+
+                <label>Subject line</label>
+                <div style="position:relative;">
+                    <input type="text" name="subject" id="subject-input" placeholder="Your subject line (aim for under 60 chars)..." required oninput="updateSubjectCount(this.value)">
+                    <span id="subject-count" style="position:absolute;right:12px;top:50%;transform:translateY(-50%);font-size:11.5px;color:#9ca3af;font-weight:600;pointer-events:none;margin-top:-10px;">0/60</span>
+                </div>
+
+                <label>Email body <span style="text-transform:none;font-weight:400;font-size:12px;color:#9ca3af;">(use toolbar to format)</span></label>
+                <!-- Quill editor -->
+                <div id="send-quill-editor" style="margin-bottom:1rem;"></div>
+                <!-- Hidden textarea submitted with the form -->
+                <textarea name="message" id="send-msg-hidden" style="display:none;"></textarea>
+            </div>
+
+            <!-- Submit -->
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
+                <p style="font-size:13px;color:#9ca3af;">Emails are sent immediately upon submission.</p>
+                <button type="submit" id="send-btn" onclick="animateSend(event)">
+                    <span id="btn-icon">🚀</span>
+                    <span id="btn-text">Launch Campaign</span>
+                </button>
+            </div>
+
+        </form>
+    </div>
+
+    <!-- ── SIDEBAR ── -->
+    <div style="display:flex;flex-direction:column;gap:1.25rem;">
+
+        <!-- Live preview -->
+        <div class="card" style="padding:1.5rem;animation:cardIn 0.6s cubic-bezier(0.16,1,0.3,1) 0.25s both;">
+            <div class="sec-head">
+                <div class="sec-icon" style="background:linear-gradient(135deg,rgba(59,130,246,0.15),rgba(6,182,212,0.1));">👁</div>
+                <span class="sec-title">Live Preview</span>
+            </div>
+            <!-- Mini email mockup -->
+            <div style="border:1.5px solid rgba(99,102,241,0.12);border-radius:12px;overflow:hidden;font-size:12.5px;">
+                <div style="background:#f7f8ff;padding:10px 14px;border-bottom:1px solid rgba(99,102,241,0.1);">
+                    <div style="color:#9ca3af;margin-bottom:3px;">Subject</div>
+                    <div id="preview-subject" style="font-weight:700;color:#1e1b4b;font-size:13px;">(not set)</div>
+                </div>
+                <div style="padding:12px 14px;background:#fff;min-height:80px;color:#4b5563;line-height:1.6;" id="preview-body">(message will appear here)</div>
+            </div>
+        </div>
+
+        <!-- Tips -->
+        <div class="card" style="padding:1.5rem;animation:cardIn 0.6s cubic-bezier(0.16,1,0.3,1) 0.35s both;">
+            <div class="sec-head">
+                <div class="sec-icon" style="background:linear-gradient(135deg,rgba(245,158,11,0.15),rgba(239,68,68,0.1));">💡</div>
+                <span class="sec-title">Tips</span>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:11px;">
+                <div style="display:flex;gap:10px;align-items:flex-start;">
+                    <div style="width:24px;height:24px;border-radius:7px;background:rgba(99,102,241,0.1);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;">📋</div>
+                    <p style="font-size:13px;color:#4b5563;line-height:1.5;">Use a CSV with an <strong>email</strong> column for bulk uploads</p>
+                </div>
+                <div style="display:flex;gap:10px;align-items:flex-start;">
+                    <div style="width:24px;height:24px;border-radius:7px;background:rgba(16,185,129,0.1);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;">✅</div>
+                    <p style="font-size:13px;color:#4b5563;line-height:1.5;">Subject lines under 60 chars get better open rates</p>
+                </div>
+                <div style="display:flex;gap:10px;align-items:flex-start;">
+                    <div style="width:24px;height:24px;border-radius:7px;background:rgba(245,158,11,0.1);display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;">🎨</div>
+                    <p style="font-size:13px;color:#4b5563;line-height:1.5;">Use inline CSS for best email client compatibility</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Promo card -->
+        <div style="background:linear-gradient(135deg,#6366f1,#8b5cf6,#ec4899);border-radius:20px;padding:1.5rem;color:#fff;position:relative;overflow:hidden;animation:cardIn 0.6s cubic-bezier(0.16,1,0.3,1) 0.45s both;">
+            <div style="position:absolute;top:-30px;right:-30px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,0.08);animation:orbFloat 6s ease-in-out infinite;"></div>
+            <div style="position:relative;z-index:1;">
+                <div style="font-size:26px;margin-bottom:8px;animation:envelopeBob 3s ease-in-out infinite;">📊</div>
+                <div style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:1rem;margin-bottom:6px;">Track your results</div>
+                <p style="font-size:13px;opacity:0.85;line-height:1.6;">Check delivery rates and campaign stats live.</p>
+                <a href="/dashboard" style="display:inline-block;margin-top:14px;padding:9px 20px;background:rgba(255,255,255,0.18);border-radius:9px;color:#fff;text-decoration:none;font-size:13px;font-weight:700;backdrop-filter:blur(10px);transition:all 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.28)'" onmouseout="this.style.background='rgba(255,255,255,0.18)'">Go to Dashboard →</a>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<style>
+@keyframes sendFly {
+    0%   { transform:scale(1) rotate(0deg); }
+    30%  { transform:scale(1.2) rotate(-15deg); }
+    60%  { transform:scale(0.8) rotate(20deg) translateX(10px); }
+    100% { transform:scale(1) rotate(0deg); }
+}
+@keyframes envelopeBob {
+    0%,100% { transform:translateY(0); }
+    50%      { transform:translateY(-6px); }
+}
+</style>
+
+<script>
+function updateEmailCount(val) {
+    var emails = val.split(',').map(function(e){return e.trim();}).filter(function(e){return e.length>0;});
+    var badge = document.getElementById('email-count');
+    if (emails.length > 0) {
+        badge.style.display = 'inline-block';
+        badge.textContent = emails.length + ' email' + (emails.length > 1 ? 's' : '');
+    } else {
+        badge.style.display = 'none';
+    }
+}
+
+function updateSubjectCount(val) {
+    var el = document.getElementById('subject-count');
+    var count = val.length;
+    el.textContent = count + '/60';
+    el.style.color = count > 60 ? '#ef4444' : count > 45 ? '#f59e0b' : '#9ca3af';
+    document.getElementById('preview-subject').textContent = val || '(not set)';
+}
+
+function updatePreview() {
+    var preview = document.getElementById('preview-body');
+    if (sendQuill) {
+        var html = sendQuill.root.innerHTML;
+        var text = sendQuill.getText().trim();
+        if (text) {
+            preview.innerHTML = html.substring(0, 300) + (html.length > 300 ? '...' : '');
+        } else {
+            preview.textContent = '(message will appear here)';
+        }
+    }
+}
+
+function onFileSelect(input) {
+    var status = document.getElementById('file-status');
+    var nameEl = document.getElementById('file-name');
+    if (input.files && input.files[0]) {
+        nameEl.textContent = input.files[0].name + ' loaded';
+        status.style.display = 'flex';
+        status.style.animation = 'flashIn 0.4s cubic-bezier(0.34,1.56,0.64,1)';
+    }
+}
+
+// Init Quill on send form
+var sendQuill = new Quill('#send-quill-editor', {
+    theme: 'snow',
+    placeholder: 'Write your email body here...',
+    modules: {
+        toolbar: [
+            ['bold', 'italic', 'underline', 'strike'],
+            [{ 'color': [] }, { 'background': [] }],
+            [{ 'size': ['small', false, 'large', 'huge'] }],
+            [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+            ['link'],
+            ['clean']
+        ]
+    }
+});
+
+// Sync Quill content to hidden textarea on every change (for live preview too)
+sendQuill.on('text-change', function() {
+    document.getElementById('send-msg-hidden').value = sendQuill.root.innerHTML;
+    updatePreview();
+});
+
+// Before form submit — ensure hidden textarea has latest content
+document.getElementById('send-form').addEventListener('submit', function() {
+    document.getElementById('send-msg-hidden').value = sendQuill.root.innerHTML;
+});
+
+// Auto-load template if ?tid= is in URL
+(function() {
+    var params = new URLSearchParams(window.location.search);
+    var tid = params.get('tid');
+    if (!tid) return;
+    fetch('/templates/load/' + tid)
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+            if (data.subject) {
+                document.getElementById('subject-input').value = data.subject;
+                updateSubjectCount(data.subject);
+            }
+            if (data.body && sendQuill) {
+                sendQuill.root.innerHTML = data.body;
+                document.getElementById('send-msg-hidden').value = data.body;
+                updatePreview();
+            }
+        })
+        .catch(function() {});
+})();
+
+    var btn = document.getElementById('send-btn');
+    var icon = document.getElementById('btn-icon');
+    var text = document.getElementById('btn-text');
+    icon.style.animation = 'sendFly 0.8s ease';
+    text.textContent = 'Launching...';
+    btn.style.pointerEvents = 'none';
+    btn.style.opacity = '0.8';
+    setTimeout(function() {
+        icon.style.animation = '';
+        text.textContent = 'Launch Campaign';
+        btn.style.pointerEvents = '';
+        btn.style.opacity = '1';
+    }, 2500);
+
+</script>
+
+{% endblock %}

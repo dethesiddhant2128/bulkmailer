@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="page-header">
+    <div class="page-header-icon">📋</div>
+    <div>
+        <h2>Send History</h2>
+        <p>All emails sent from your account</p>
+    </div>
+    <div style="margin-left:auto;">
+        <a href="/dashboard" style="display:inline-flex;align-items:center;gap:7px;padding:8px 18px;background:#f7f8ff;border:1.5px solid rgba(99,102,241,0.15);border-radius:10px;color:#6366f1;font-size:14px;font-weight:600;text-decoration:none;transition:all 0.2s;" onmouseover="this.style.background='#eef0ff'" onmouseout="this.style.background='#f7f8ff'">
+            ← Back to Dashboard
+        </a>
+    </div>
+</div>
+
+{% if logs %}
+
+<!-- Summary strip -->
+<div style="display:flex;gap:10px;margin-bottom:1.5rem;flex-wrap:wrap;align-items:center;">
+    <div style="display:inline-flex;align-items:center;gap:8px;padding:8px 16px;background:rgba(99,102,241,0.08);border:1.5px solid rgba(99,102,241,0.15);border-radius:20px;font-size:13px;font-weight:700;color:#6366f1;">
+        📨 {{ logs|length }} total
+    </div>
+    <div style="display:inline-flex;align-items:center;gap:8px;padding:8px 16px;background:rgba(16,185,129,0.08);border:1.5px solid rgba(16,185,129,0.2);border-radius:20px;font-size:13px;font-weight:700;color:#059669;">
+        ✅ {{ logs | selectattr('status','equalto','Success') | list | length }} delivered
+    </div>
+    <div style="display:inline-flex;align-items:center;gap:8px;padding:8px 16px;background:rgba(239,68,68,0.08);border:1.5px solid rgba(239,68,68,0.2);border-radius:20px;font-size:13px;font-weight:700;color:#ef4444;">
+        ❌ {{ logs | selectattr('status','equalto','Failed') | list | length }} failed
+    </div>
+
+    <!-- Bulk delete button -->
+    <div style="margin-left:auto;display:flex;gap:10px;">
+        <a href="/history/export"
+            style="display:inline-flex;align-items:center;gap:7px;padding:9px 18px;background:rgba(99,102,241,0.08);border:1.5px solid rgba(99,102,241,0.2);border-radius:10px;font-size:13.5px;font-weight:700;color:#6366f1;text-decoration:none;transition:all 0.2s;"
+            onmouseover="this.style.background='rgba(99,102,241,0.15)'"
+            onmouseout="this.style.background='rgba(99,102,241,0.08)'">
+            📥 Export CSV
+        </a>
+        <button id="delete-btn" onclick="submitDelete()" disabled
+            style="display:inline-flex;align-items:center;gap:7px;padding:9px 18px;background:rgba(239,68,68,0.08);border:1.5px solid rgba(239,68,68,0.2);border-radius:10px;font-size:13.5px;font-weight:700;color:#ef4444;cursor:not-allowed;opacity:0.45;transition:all 0.2s;">
+            🗑 Delete Selected (<span id="sel-count">0</span>)
+        </button>
+    </div>
+</div>
+
+<!-- Hidden form that submits selected IDs -->
+<form id="delete-form" method="POST" action="/history/delete">
+    <div id="hidden-ids"></div>
+</form>
+
+<!-- Table card -->
+<div class="card" style="padding:0;overflow:hidden;">
+    <table style="width:100%;border-collapse:collapse;font-size:14px;">
+        <thead>
+            <tr style="background:linear-gradient(135deg,rgba(99,102,241,0.06),rgba(139,92,246,0.04));border-bottom:1.5px solid rgba(99,102,241,0.1);">
+                <th style="padding:14px 16px;width:40px;">
+                    <input type="checkbox" id="select-all" onchange="toggleAll(this)"
+                        style="width:16px;height:16px;cursor:pointer;accent-color:#6366f1;">
+                </th>
+                <th style="padding:14px 20px;text-align:left;font-size:12px;font-weight:700;color:#4b5563;text-transform:uppercase;letter-spacing:0.05em;">Recipient</th>
+                <th style="padding:14px 20px;text-align:left;font-size:12px;font-weight:700;color:#4b5563;text-transform:uppercase;letter-spacing:0.05em;">Subject</th>
+                <th style="padding:14px 20px;text-align:left;font-size:12px;font-weight:700;color:#4b5563;text-transform:uppercase;letter-spacing:0.05em;">Status</th>
+                <th style="padding:14px 20px;text-align:left;font-size:12px;font-weight:700;color:#4b5563;text-transform:uppercase;letter-spacing:0.05em;">Sent At</th>
+                <th style="padding:14px 16px;width:60px;"></th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for log in logs %}
+            <tr id="row-{{ log.id }}" style="border-bottom:1px solid rgba(99,102,241,0.06);transition:background 0.15s;">
+                <td style="padding:13px 16px;">
+                    <input type="checkbox" class="row-check" value="{{ log.id }}" onchange="updateSelection()"
+                        style="width:16px;height:16px;cursor:pointer;accent-color:#6366f1;">
+                </td>
+                <td style="padding:13px 20px;color:#1e1b4b;font-weight:500;">
+                    <div style="display:flex;align-items:center;gap:9px;">
+                        <div style="width:32px;height:32px;border-radius:50%;background:linear-gradient(135deg,rgba(99,102,241,0.15),rgba(139,92,246,0.1));display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:#6366f1;flex-shrink:0;">
+                            {{ log.email[0].upper() }}
+                        </div>
+                        {{ log.email }}
+                    </div>
+                </td>
+                <td style="padding:13px 20px;color:#4b5563;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">{{ log.subject or '—' }}</td>
+                <td style="padding:13px 20px;">
+                    {% if log.status == 'Success' %}
+                    <span style="display:inline-flex;align-items:center;gap:5px;padding:4px 12px;background:rgba(16,185,129,0.1);border:1px solid rgba(16,185,129,0.25);border-radius:20px;font-size:12px;font-weight:700;color:#059669;">
+                        ✅ Success
+                    </span>
+                    {% else %}
+                    <span style="display:inline-flex;align-items:center;gap:5px;padding:4px 12px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.25);border-radius:20px;font-size:12px;font-weight:700;color:#ef4444;">
+                        ❌ Failed
+                    </span>
+                    {% endif %}
+                </td>
+                <td style="padding:13px 20px;color:#9ca3af;font-size:13px;">{{ log.sent_at }}</td>
+                <!-- Quick single-row delete -->
+                <td style="padding:13px 16px;text-align:center;">
+                    <button class="del-single-btn" data-id="{{ log.id }}" title="Delete this record"
+                        style="background:none;border:none;cursor:pointer;padding:6px 8px;border-radius:8px;color:#d1d5db;font-size:15px;transition:all 0.18s;"
+                        onmouseover="this.style.color='#ef4444';this.style.background='rgba(239,68,68,0.08)'"
+                        onmouseout="this.style.color='#d1d5db';this.style.background='none'">
+                        🗑
+                    </button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{% else %}
+
+<!-- Empty state -->
+<div class="card" style="text-align:center;padding:4rem 2rem;">
+    <div style="font-size:56px;margin-bottom:1rem;animation:envelopeBob 3s ease-in-out infinite;">📭</div>
+    <h3 style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.2rem;font-weight:800;color:#1e1b4b;margin-bottom:8px;">No emails sent yet</h3>
+    <p style="color:#9ca3af;font-size:14px;margin-bottom:1.5rem;">Your send history will appear here once you launch your first campaign.</p>
+    <a href="/send" style="display:inline-flex;align-items:center;gap:8px;padding:12px 28px;background:linear-gradient(135deg,#6366f1,#8b5cf6,#ec4899);color:#fff;border-radius:12px;text-decoration:none;font-weight:700;font-size:14px;box-shadow:0 6px 22px rgba(99,102,241,0.38);transition:all 0.2s;">
+        🚀 Send Your First Campaign
+    </a>
+</div>
+
+{% endif %}
+
+<script>
+function updateSelection() {
+    var checked = document.querySelectorAll('.row-check:checked');
+    var total   = document.querySelectorAll('.row-check');
+    var count   = checked.length;
+
+    document.getElementById('sel-count').textContent = count;
+
+    var btn = document.getElementById('delete-btn');
+    if (count > 0) {
+        btn.disabled = false;
+        btn.style.opacity = '1';
+        btn.style.cursor  = 'pointer';
+        btn.style.background = 'rgba(239,68,68,0.12)';
+        btn.style.borderColor = 'rgba(239,68,68,0.35)';
+    } else {
+        btn.disabled = true;
+        btn.style.opacity = '0.45';
+        btn.style.cursor  = 'not-allowed';
+        btn.style.background = 'rgba(239,68,68,0.08)';
+        btn.style.borderColor = 'rgba(239,68,68,0.2)';
+    }
+
+    var selectAll = document.getElementById('select-all');
+    if (selectAll) {
+        selectAll.checked       = count === total.length && total.length > 0;
+        selectAll.indeterminate = count > 0 && count < total.length;
+    }
+
+    // Highlight selected rows
+    document.querySelectorAll('.row-check').forEach(function(cb) {
+        var row = cb.closest('tr');
+        row.style.background = cb.checked ? 'rgba(99,102,241,0.05)' : '';
+    });
+}
+
+function toggleAll(master) {
+    document.querySelectorAll('.row-check').forEach(function(cb) {
+        cb.checked = master.checked;
+    });
+    updateSelection();
+}
+
+function submitDelete() {
+    var checked = document.querySelectorAll('.row-check:checked');
+    if (checked.length === 0) return;
+    if (!confirm('Delete ' + checked.length + ' record(s)? This cannot be undone.')) return;
+
+    var container = document.getElementById('hidden-ids');
+    container.innerHTML = '';
+    checked.forEach(function(cb) {
+        var input = document.createElement('input');
+        input.type  = 'hidden';
+        input.name  = 'ids';
+        input.value = cb.value;
+        container.appendChild(input);
+    });
+    document.getElementById('delete-form').submit();
+}
+
+// Single-row delete via data-id (avoids Jinja/HTML linter conflict)
+document.addEventListener('click', function(e) {
+    var btn = e.target.closest('.del-single-btn');
+    if (!btn) return;
+    deleteSingle(btn.dataset.id);
+});
+
+function deleteSingle(id) {
+    if (!confirm('Delete this record? This cannot be undone.')) return;
+    var container = document.getElementById('hidden-ids');
+    container.innerHTML = '<input type="hidden" name="ids" value="' + id + '">';
+    document.getElementById('delete-form').submit();
+}
+</script>
+
+{% endblock %}

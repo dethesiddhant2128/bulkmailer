@@ -1,0 +1,216 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<div class="page-header">
+    <div class="page-header-icon">📊</div>
+    <div>
+        <h2>Dashboard</h2>
+        <p>Real-time campaign performance overview</p>
+    </div>
+    <div style="margin-left:auto;">
+        <span style="display:inline-flex;align-items:center;gap:7px;padding:7px 14px;background:rgba(16,185,129,0.1);border:1.5px solid rgba(16,185,129,0.25);border-radius:20px;font-size:13px;font-weight:600;color:#059669;">
+            <span style="width:8px;height:8px;border-radius:50%;background:#10b981;display:inline-block;animation:badgePulse 2s ease-in-out infinite;"></span>
+            Live
+        </span>
+    </div>
+</div>
+
+<!-- Stats -->
+<div class="stats">
+    <div class="stat-box">
+        <div class="stat-bg-blob"></div>
+        <div class="stat-icon-wrap">📨</div>
+        <div class="stat-num" id="cnt-total" data-target="{{ total }}">0</div>
+        <div class="stat-label">Total Sent</div>
+        <div class="stat-trend" style="background:rgba(99,102,241,0.1);color:#6366f1;">↑ All campaigns</div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-bg-blob"></div>
+        <div class="stat-icon-wrap">✅</div>
+        <div class="stat-num" id="cnt-success" data-target="{{ success }}">0</div>
+        <div class="stat-label">Delivered</div>
+        <div class="stat-trend" style="background:rgba(16,185,129,0.1);color:#059669;">↑ Successful</div>
+    </div>
+    <div class="stat-box">
+        <div class="stat-bg-blob"></div>
+        <div class="stat-icon-wrap">❌</div>
+        <div class="stat-num" id="cnt-failed" data-target="{{ failed }}">0</div>
+        <div class="stat-label">Failed</div>
+        <div class="stat-trend" style="background:rgba(239,68,68,0.1);color:#ef4444;">↓ Needs review</div>
+    </div>
+</div>
+
+<!-- Second row -->
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:1.25rem;margin-top:1.25rem;">
+
+    <!-- Delivery rate card -->
+    <div class="card" style="padding:1.75rem;animation:cardIn 0.6s cubic-bezier(0.16,1,0.3,1) 0.35s both;">
+        <div class="sec-head">
+            <div class="sec-icon" style="background:linear-gradient(135deg,rgba(16,185,129,0.15),rgba(5,150,105,0.1));">📈</div>
+            <span class="sec-title">Delivery Rate</span>
+        </div>
+
+        {% if total is not none and total > 0 %}
+            {% set rate = ((success / total) * 100) | round(1) %}
+        {% else %}
+            {% set rate = 0.0 %}
+        {% endif %}
+
+        <div style="display:flex;align-items:flex-end;gap:10px;margin-bottom:1rem;">
+            <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:3.2rem;font-weight:800;letter-spacing:-0.04em;background:linear-gradient(135deg,#10b981,#059669);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;line-height:1;" id="rate-display">0%</div>
+            <div style="font-size:13px;color:#9ca3af;padding-bottom:8px;">success rate</div>
+        </div>
+
+        <!-- Animated progress bar -->
+        <div style="height:10px;background:#f0f2ff;border-radius:99px;overflow:hidden;margin-bottom:10px;position:relative;">
+            <div id="prog-bar" style="height:100%;width:0%;background:linear-gradient(90deg,#10b981,#059669);border-radius:99px;transition:width 1.4s cubic-bezier(0.4,0,0.2,1);position:relative;">
+                <div style="position:absolute;right:-1px;top:-3px;width:16px;height:16px;border-radius:50%;background:#10b981;box-shadow:0 0 8px rgba(16,185,129,0.6);"></div>
+            </div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:12px;color:#9ca3af;font-weight:500;">
+            <span>0%</span><span>50%</span><span>100%</span>
+        </div>
+
+        <!-- Mini bar chart -->
+        <div style="margin-top:1.25rem;display:flex;align-items:flex-end;gap:5px;height:48px;">
+            <div class="bar-anim" style="flex:1;background:linear-gradient(to top,#6366f1,#8b5cf6);border-radius:4px 4px 0 0;height:60%;animation:barGrow 0.6s 0.6s both;"></div>
+            <div class="bar-anim" style="flex:1;background:linear-gradient(to top,#6366f1,#8b5cf6);border-radius:4px 4px 0 0;height:80%;animation:barGrow 0.6s 0.7s both;"></div>
+            <div class="bar-anim" style="flex:1;background:linear-gradient(to top,#6366f1,#8b5cf6);border-radius:4px 4px 0 0;height:55%;animation:barGrow 0.6s 0.8s both;"></div>
+            <div class="bar-anim" style="flex:1;background:linear-gradient(to top,#6366f1,#8b5cf6);border-radius:4px 4px 0 0;height:90%;animation:barGrow 0.6s 0.9s both;"></div>
+            <div class="bar-anim" style="flex:1;background:linear-gradient(to top,#10b981,#059669);border-radius:4px 4px 0 0;height:75%;animation:barGrow 0.6s 1.0s both;"></div>
+            <div class="bar-anim" style="flex:1;background:linear-gradient(to top,#10b981,#059669);border-radius:4px 4px 0 0;height:95%;animation:barGrow 0.6s 1.1s both;"></div>
+            <div class="bar-anim" style="flex:1;background:linear-gradient(to top,#10b981,#059669);border-radius:4px 4px 0 0;height:88%;animation:barGrow 0.6s 1.2s both;"></div>
+        </div>
+        <div style="font-size:11px;color:#9ca3af;margin-top:6px;text-align:center;">Last 7 campaigns</div>
+    </div>
+
+    <!-- Quick actions + activity -->
+    <div style="display:flex;flex-direction:column;gap:1.25rem;">
+
+        <!-- Quick actions -->
+        <div class="card" style="padding:1.5rem;animation:cardIn 0.6s cubic-bezier(0.16,1,0.3,1) 0.45s both;">
+            <div class="sec-head">
+                <div class="sec-icon" style="background:linear-gradient(135deg,rgba(99,102,241,0.15),rgba(139,92,246,0.1));">⚡</div>
+                <span class="sec-title">Quick Actions</span>
+            </div>
+            <a href="/send" style="display:flex;align-items:center;gap:12px;padding:13px 16px;background:linear-gradient(135deg,#6366f1,#8b5cf6,#ec4899);border-radius:12px;text-decoration:none;color:#fff;font-weight:700;font-size:14px;font-family:'Outfit',sans-serif;box-shadow:0 6px 22px rgba(99,102,241,0.38);transition:all 0.25s;margin-bottom:10px;position:relative;overflow:hidden;">
+                <span style="font-size:18px;animation:rocketShake 1.5s ease-in-out infinite;">🚀</span>
+                Send New Campaign
+                <span style="margin-left:auto;font-size:11px;opacity:0.75;">→</span>
+            </a>
+            <a href="/history" style="display:flex;align-items:center;gap:12px;padding:11px 16px;background:#f7f8ff;border:1.5px solid rgba(99,102,241,0.1);border-radius:12px;color:#4b5563;font-size:14px;font-weight:500;text-decoration:none;transition:all 0.2s;" onmouseover="this.style.background='#eef0ff';this.style.borderColor='rgba(99,102,241,0.22)'" onmouseout="this.style.background='#f7f8ff';this.style.borderColor='rgba(99,102,241,0.1)'">
+                <span style="font-size:16px;">📋</span> View History
+            </a>
+        </div>
+
+        <!-- Live activity feed -->
+        <div class="card" style="padding:1.5rem;animation:cardIn 0.6s cubic-bezier(0.16,1,0.3,1) 0.55s both;">
+            <div class="sec-head" style="margin-bottom:1rem;">
+                <div class="sec-icon" style="background:linear-gradient(135deg,rgba(245,158,11,0.15),rgba(239,68,68,0.1));">⏱</div>
+                <span class="sec-title">Recent Activity</span>
+            </div>
+            <div id="activity-feed" style="display:flex;flex-direction:column;gap:8px;">
+    {% if recent_activity %}
+        {% for log in recent_activity %}
+            {% if log.status == 'Success' %}
+                {% set icon = '✅' %}
+                {% set color = 'rgba(16,185,129,0.1)' %}
+                {% set tc = '#059669' %}
+            {% else %}
+                {% set icon = '❌' %}
+                {% set color = 'rgba(239,68,68,0.1)' %}
+                {% set tc = '#ef4444' %}
+            {% endif %}
+            <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;background:{{ color }};border-radius:10px;animation:feedSlide 0.4s ease both;">
+                <span style="font-size:16px;flex-shrink:0;">{{ icon }}</span>
+                <div style="flex:1;min-width:0;">
+                    <div style="font-size:13px;font-weight:600;color:#1e1b4b;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">{{ log.email }}</div>
+                    <div style="font-size:11.5px;color:#9ca3af;margin-top:1px;">{{ log.subject }} &middot; {{ log.sent_at }}</div>
+                </div>
+                <span style="font-size:11px;font-weight:600;color:{{ tc }};flex-shrink:0;">{{ log.status }}</span>
+            </div>
+        {% endfor %}
+    {% else %}
+        <div style="text-align:center;padding:1.5rem;color:#9ca3af;font-size:13px;">No activity yet. Send your first campaign!</div>
+    {% endif %}
+</div>
+        </div>
+
+    </div>
+</div>
+
+<style>
+@keyframes barGrow {
+    from { transform: scaleY(0); transform-origin: bottom; opacity: 0; }
+    to   { transform: scaleY(1); transform-origin: bottom; opacity: 1; }
+}
+@keyframes rocketShake {
+    0%,100% { transform: rotate(0deg) translateY(0); }
+    25%      { transform: rotate(-8deg) translateY(-2px); }
+    75%      { transform: rotate(8deg) translateY(-2px); }
+}
+@keyframes feedSlide {
+    from { opacity: 0; transform: translateX(-12px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+</style>
+
+<script>
+/* Count-up animation */
+function countUp(el, target, duration) {
+    var startTime = null;
+    function step(timestamp) {
+        if (!startTime) startTime = timestamp;
+        var progress = Math.min((timestamp - startTime) / duration, 1);
+        el.textContent = Math.floor(progress * target);
+        if (progress < 1) requestAnimationFrame(step);
+        else el.textContent = target;
+    }
+    requestAnimationFrame(step);
+}
+
+document.querySelectorAll('[data-target]').forEach(function(el) {
+    var target = parseInt(el.dataset.target) || 0;
+    if (target > 0) countUp(el, target, 1200);
+    else el.textContent = '0';
+});
+
+/* Progress bar - Refactored */
+document.addEventListener('DOMContentLoaded', function() {
+    // 1. Ensure the rate is a valid number; default to 0 if invalid
+    var rate = parseFloat("{{ rate }}") || 0;
+    
+    var progressBar = document.getElementById('prog-bar');
+    var display = document.getElementById('rate-display');
+
+    // 2. Safety Check: Only run if elements exist
+    if (!progressBar || !display) return;
+
+    // 3. Immediate CSS update
+    progressBar.style.width = rate + '%';
+
+    var duration = 1400;
+    var startTime = null;
+
+    function animRate(timestamp) {
+        if (!startTime) startTime = timestamp;
+        var progress = Math.min((timestamp - startTime) / duration, 1);
+        
+        // 4. Update text with current progress
+        var currentRate = (progress * rate).toFixed(1);
+        display.textContent = currentRate + '%';
+
+        if (progress < 1) {
+            requestAnimationFrame(animRate);
+        } else {
+            display.textContent = rate.toFixed(1) + '%';
+        }
+    }
+
+    requestAnimationFrame(animRate);
+});
+/* Activity feed is now rendered server-side via Jinja */
+</script>
+
+{% endblock %}

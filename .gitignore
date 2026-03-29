@@ -1,0 +1,8 @@
+.env
+__pycache__/
+*.pyc
+*.pyo
+database.db
+*.db
+*.pyc
+.DS_Store

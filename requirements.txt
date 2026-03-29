@@ -1,0 +1,8 @@
+Flask
+pandas
+sendgrid
+python-dotenv
+werkzeug
+dnspython
+gunicorn
+psycopg2-binary

@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block content %}
+
+<!-- Quill CDN -->
+<link href="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.snow.min.css" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/quill/1.3.7/quill.min.js"></script>
+<style>
+.ql-toolbar { border-radius: 8px 8px 0 0 !important; border-color: #e5e7eb !important; background: #f9fafb; }
+.ql-container { border-radius: 0 0 8px 8px !important; border-color: #e5e7eb !important; font-size: 14px; min-height: 160px; }
+.ql-editor { min-height: 150px; }
+.ql-toolbar:hover, .ql-container:hover { border-color: #6366f1 !important; }
+</style>
+
+<div class="page-header">
+    <div class="page-header-icon">📄</div>
+    <div>
+        <h2>Email Templates</h2>
+        <p>Save and reuse your best email compositions</p>
+    </div>
+    <div style="margin-left:auto;">
+        <a href="/send" style="display:inline-flex;align-items:center;gap:7px;padding:8px 18px;background:linear-gradient(135deg,#6366f1,#8b5cf6);border-radius:10px;color:#fff;font-size:14px;font-weight:600;text-decoration:none;box-shadow:0 4px 16px rgba(99,102,241,0.35);">
+            🚀 Go to Send
+        </a>
+    </div>
+</div>
+
+<div style="display:grid;grid-template-columns:1.1fr 1fr;gap:1.5rem;align-items:start;">
+
+    <!-- Save new template -->
+    <div class="card" style="animation:cardIn 0.5s cubic-bezier(0.16,1,0.3,1) 0.1s both;">
+        <div class="sec-head">
+            <div class="sec-icon" style="background:linear-gradient(135deg,rgba(99,102,241,0.15),rgba(139,92,246,0.1));">✏️</div>
+            <span class="sec-title">Create New Template</span>
+        </div>
+
+        <form method="POST" action="/templates/save" id="tpl-form">
+            <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Template Name</label>
+            <input type="text" name="name" placeholder="e.g. Welcome Email, Newsletter..." required style="margin-bottom:1rem;">
+
+            <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Subject Line</label>
+            <input type="text" name="subject" placeholder="Email subject..." required style="margin-bottom:1rem;">
+
+            <label style="font-size:13px;font-weight:600;color:#374151;display:block;margin-bottom:4px;">Body</label>
+            <div id="tpl-quill-editor" style="margin-bottom:1rem;"></div>
+            <textarea name="body" id="tpl-body-hidden" style="display:none;" required></textarea>
+
+            <button type="submit"
+                style="display:inline-flex;align-items:center;gap:8px;padding:10px 22px;background:linear-gradient(135deg,#6366f1,#8b5cf6);border:none;border-radius:10px;color:#fff;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 4px 16px rgba(99,102,241,0.35);transition:all 0.2s;"
+                onmouseover="this.style.transform='translateY(-2px)'"
+                onmouseout="this.style.transform=''">
+                💾 Save Template
+            </button>
+        </form>
+    </div>
+
+    <!-- Saved templates list -->
+    <div style="display:flex;flex-direction:column;gap:1rem;">
+
+        <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:0.95rem;font-weight:700;color:#1e1b4b;display:flex;align-items:center;gap:8px;">
+            📋 Saved Templates
+            <span style="padding:3px 10px;background:rgba(99,102,241,0.1);color:#6366f1;border-radius:20px;font-size:12px;">
+                {{ templates|length }}
+            </span>
+        </div>
+
+        {% if templates %}
+            {% for t in templates %}
+            <div class="card template-card" data-delay="{{ loop.index * 0.08 }}" style="padding:1.25rem;">
+                <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:8px;">
+                    <div>
+                        <div style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:700;font-size:14.5px;color:#1e1b4b;">{{ t.name }}</div>
+                        <div style="font-size:12.5px;color:#9ca3af;margin-top:2px;">{{ t.created_at }}</div>
+                    </div>
+                    <form class="del-tpl-form" data-id="{{ t.id }}" method="POST" action="/templates/delete/{{ t.id }}">
+                        <button type="button" class="del-tpl-btn" title="Delete"
+                            style="background:none;border:none;cursor:pointer;padding:5px 7px;border-radius:7px;color:#d1d5db;font-size:14px;transition:all 0.18s;"
+                            onmouseover="this.style.color='#ef4444';this.style.background='rgba(239,68,68,0.08)'"
+                            onmouseout="this.style.color='#d1d5db';this.style.background='none'">🗑</button>
+                    </form>
+                </div>
+
+                <div style="font-size:13px;color:#4b5563;margin-bottom:10px;">
+                    <span style="font-weight:600;">Subject:</span> {{ t.subject }}
+                </div>
+
+                <div style="font-size:12.5px;color:#9ca3af;background:#f7f8ff;border-radius:8px;padding:8px 12px;max-height:60px;overflow:hidden;text-overflow:ellipsis;margin-bottom:12px;">
+                    {{ t.body | striptags | truncate(100) }}
+                </div>
+
+                <a class="use-tpl-btn" data-id="{{ t.id }}" href="#"
+                    style="display:inline-flex;align-items:center;gap:6px;padding:7px 14px;background:rgba(99,102,241,0.08);border:1.5px solid rgba(99,102,241,0.15);border-radius:8px;font-size:13px;font-weight:600;color:#6366f1;text-decoration:none;transition:all 0.2s;"
+                    onmouseover="this.style.background='rgba(99,102,241,0.15)'"
+                    onmouseout="this.style.background='rgba(99,102,241,0.08)'">
+                    ↗ Use Template
+                </a>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="card" style="text-align:center;padding:3rem 2rem;color:#9ca3af;">
+                <div style="font-size:3rem;margin-bottom:1rem;">📭</div>
+                <div style="font-size:15px;font-weight:600;color:#4b5563;margin-bottom:6px;">No templates yet</div>
+                <div style="font-size:13.5px;">Save your first template using the form on the left.</div>
+            </div>
+        {% endif %}
+
+    </div>
+</div>
+
+<script>
+// Init Quill on template form
+var tplQuill = new Quill('#tpl-quill-editor', {
+    theme: 'snow',
+    placeholder: 'Write your email body here... use the toolbar to bold, add links, colors etc.',
+    modules: {
+        toolbar: [
+            ['bold', 'italic', 'underline', 'strike'],
+            [{ 'color': [] }, { 'background': [] }],
+            [{ 'list': 'ordered' }, { 'list': 'bullet' }],
+            ['link'],
+            ['clean']
+        ]
+    }
+});
+
+// Before submit — copy Quill HTML into hidden textarea
+document.getElementById('tpl-form').addEventListener('submit', function() {
+    document.getElementById('tpl-body-hidden').value = tplQuill.root.innerHTML;
+});
+
+// Animation delays
+document.querySelectorAll('.template-card').forEach(function(card) {
+    var delay = card.dataset.delay || '0';
+    card.style.animation = 'cardIn 0.5s cubic-bezier(0.16,1,0.3,1) ' + delay + 's both';
+});
+
+// Delete template with confirm
+document.addEventListener('click', function(e) {
+    var btn = e.target.closest('.del-tpl-btn');
+    if (!btn) return;
+    if (!confirm('Delete this template?')) return;
+    btn.closest('.del-tpl-form').submit();
+});
+
+// Use template — navigate to /send?tid=
+document.addEventListener('click', function(e) {
+    var a = e.target.closest('.use-tpl-btn');
+    if (!a) return;
+    e.preventDefault();
+    window.location.href = '/send?tid=' + a.dataset.id;
+});
+</script>
+
+{% endblock %}
