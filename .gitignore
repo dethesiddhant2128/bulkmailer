@@ -1,8 +1,7 @@
+echo "venv/
 .env
+database.db
 __pycache__/
 *.pyc
-*.pyo
-database.db
 *.db
-*.pyc
-.DS_Store
+settings.json" > .gitignore
